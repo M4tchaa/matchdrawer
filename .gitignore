@@ -21,6 +21,16 @@ playwright-report
 blob-report
 playwright/.cache
 
+# Server secrets (the server also has its own .gitignore)
+server/.env
+server/.env.*
+!server/.env.example
+
+# Frontend env
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import { SignInDialog } from './auth/SignInDialog'
+import { useAuth } from './auth/useAuth'
 import { ExcalidrawBoard } from './editor/ExcalidrawBoard'
 import { exportBackup, parseBackupFile } from './files/backup'
 import { BackupConflictDialog } from './files/BackupConflictDialog'
@@ -22,6 +24,9 @@ import { TabBar } from './tabs/TabBar'
 import { TabSwitcher } from './tabs/TabSwitcher'
 import type { BackupFile, ConflictChoice, Workspace } from './types'
 import { DropdownMenu, type DropdownItem } from './ui/DropdownMenu'
+
+const env = import.meta.env as Record<string, string | undefined>
+const GOOGLE_CLIENT_ID = env.VITE_GOOGLE_CLIENT_ID ?? ''
 
 export default function App() {
   const {
@@ -65,6 +70,8 @@ export default function App() {
   const [viewOnly, setViewOnly] = useState(false)
   const storage = useStorageStatus()
   const { canInstall, promptInstall } = useInstallPrompt()
+  const auth = useAuth()
+  const [signInOpen, setSignInOpen] = useState(false)
 
   useEffect(() => {
     localStorage.setItem('matchdrawer.grid', gridMode ? '1' : '0')
@@ -89,6 +96,7 @@ export default function App() {
   const closeExportDialog = useCallback(() => setExportFormat(null), [])
   const cancelImport = useCallback(() => setPendingImport(null), [])
   const dismissFileError = useCallback(() => setFileError(null), [])
+  const closeSignIn = useCallback(() => setSignInOpen(false), [])
 
   const handleApiReady = useCallback(
     (api: ExcalidrawImperativeAPI) => {
@@ -381,6 +389,40 @@ export default function App() {
             items={viewItems}
             disabled={!ready}
           />
+          {auth.status === 'signed-in' ? (
+            <DropdownMenu
+              label="Account"
+              title={auth.user?.email ?? 'Account'}
+              items={[
+                {
+                  label: auth.user?.email ?? 'Signed in',
+                  disabled: true,
+                  onSelect: () => {},
+                },
+                {
+                  label: 'Sign out',
+                  separatorBefore: true,
+                  onSelect: () => {
+                    void auth.signOut()
+                  },
+                },
+              ]}
+            />
+          ) : auth.status === 'signed-out' ? (
+            <button
+              type="button"
+              className="header-button"
+              disabled={!GOOGLE_CLIENT_ID}
+              title={
+                GOOGLE_CLIENT_ID
+                  ? 'Sign in with Google'
+                  : 'Google sign-in is not configured'
+              }
+              onClick={() => setSignInOpen(true)}
+            >
+              Sign in
+            </button>
+          ) : null}
           <button
             type="button"
             className="icon-button"
@@ -506,6 +548,17 @@ export default function App() {
           conflicts={pendingImport.conflicts}
           onCancel={cancelImport}
           onImport={handleImportConfirm}
+        />
+      )}
+
+      {signInOpen && GOOGLE_CLIENT_ID && (
+        <SignInDialog
+          clientId={GOOGLE_CLIENT_ID}
+          onCancel={closeSignIn}
+          onCredential={async (credential) => {
+            await auth.signIn(credential)
+            setSignInOpen(false)
+          }}
         />
       )}
     </div>

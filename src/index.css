@@ -633,3 +633,26 @@ button:disabled {
     padding: 0 12px;
   }
 }
+
+.signin-modal {
+  width: min(400px, calc(100vw - 32px));
+}
+
+.google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  margin: 4px 0 12px;
+}
+
+.signin-error {
+  margin: 0 0 12px;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.signin-busy {
+  align-self: center;
+  color: var(--text-muted);
+  font-size: 12px;
+}
