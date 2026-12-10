@@ -21,3 +21,14 @@ export type Workspace = {
   activeTabId: string
   theme: Theme
 }
+
+export type BackupTab = Tab & { scene: string }
+
+export type BackupFile = {
+  app: 'matchdrawer-backup'
+  version: 1
+  workspace: Workspace
+  tabs: BackupTab[]
+}
+
+export type ConflictChoice = 'replace' | 'copy' | 'skip'

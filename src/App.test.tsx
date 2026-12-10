@@ -14,33 +14,71 @@ vi.mock('./editor/scene', () => ({
     JSON.stringify({ type: 'excalidraw', elements: snapshot.elements }),
 }))
 
-vi.mock('./editor/ExcalidrawBoard', () => ({
-  ExcalidrawBoard: ({
-    scene,
-    onSceneChange,
-  }: {
-    scene: string
-    onSceneChange: (snapshot: {
-      elements: unknown[]
-      appState: object
-      files: object
-    }) => void
-  }) => (
-    <div>
-      <span data-testid="scene">{scene}</span>
-      <button
-        type="button"
-        onClick={() =>
-          onSceneChange({ elements: [{ id: 'rect-1' }], appState: {}, files: {} })
-        }
-      >
-        draw
-      </button>
-    </div>
-  ),
+// These modules pull in the Excalidraw bundle for exports; keep the shell
+// tests focused on tabs and storage.
+vi.mock('./files/excalidraw', () => ({
+  readExcalidrawFile: vi.fn(async (file: File) => ({
+    name: file.name,
+    scene: '',
+  })),
+  saveExcalidrawFile: vi.fn(),
 }))
 
+vi.mock('./files/image', () => ({
+  exportPng: vi.fn(async () => {}),
+  exportSvg: vi.fn(async () => {}),
+  copyImage: vi.fn(async () => {}),
+}))
+
+vi.mock('./editor/ExcalidrawBoard', async () => {
+  const { useEffect } = await import('react')
+  const fakeApi = {
+    getSceneElements: () => [],
+    getAppState: () => ({}),
+    getFiles: () => ({}),
+  }
+
+  return {
+    ExcalidrawBoard: ({
+      scene,
+      onSceneChange,
+      onApiReady,
+    }: {
+      scene: string
+      onSceneChange: (snapshot: {
+        elements: unknown[]
+        appState: object
+        files: object
+      }) => void
+      onApiReady?: (api: typeof fakeApi) => void
+    }) => {
+      useEffect(() => {
+        onApiReady?.(fakeApi)
+      }, [onApiReady])
+
+      return (
+        <div>
+          <span data-testid="scene">{scene}</span>
+          <button
+            type="button"
+            onClick={() =>
+              onSceneChange({
+                elements: [{ id: 'rect-1' }],
+                appState: {},
+                files: {},
+              })
+            }
+          >
+            draw
+          </button>
+        </div>
+      )
+    },
+  }
+})
+
 import App from './App'
+import { exportPng } from './files/image'
 import { db } from './storage/db'
 
 async function resetDb() {
@@ -57,6 +95,7 @@ function waitForDebounce() {
 
 beforeEach(async () => {
   await resetDb()
+  vi.clearAllMocks()
 })
 
 afterEach(() => {
@@ -192,5 +231,70 @@ describe('tab management', () => {
         screen.getByRole('tab', { name: 'Untitled 2' }).getAttribute('aria-selected'),
       ).toBe('true'),
     )
+  })
+})
+
+describe('files', () => {
+  it('opens the export dialog and exports PNG', async () => {
+    render(<App />)
+    await screen.findByRole('tab', { name: 'Untitled 1' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'File' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export PNG…' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Export PNG' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Export' }))
+
+    await waitFor(() => expect(exportPng).toHaveBeenCalled())
+  })
+
+  it('imports a backup and asks about conflicting boards', async () => {
+    render(<App />)
+    await screen.findByRole('tab', { name: 'Untitled 1' })
+
+    const [local] = await db.tabs.toArray()
+    const backup = {
+      app: 'matchdrawer-backup',
+      version: 1,
+      workspace: {
+        version: 1,
+        tabIds: [],
+        activeTabId: local.id,
+        theme: 'light',
+      },
+      tabs: [
+        {
+          id: local.id,
+          name: 'Conflicting',
+          createdAt: 1,
+          updatedAt: 2,
+          scene: '',
+        },
+        {
+          id: 'imported-id',
+          name: 'Imported',
+          createdAt: 1,
+          updatedAt: 2,
+          scene: '',
+        },
+      ],
+    }
+    const file = new File([JSON.stringify(backup)], 'backup.json', {
+      type: 'application/json',
+    })
+
+    fireEvent.change(screen.getByTestId('backup-input'), {
+      target: { files: [file] },
+    })
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Some boards already exist',
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Import' }))
+
+    expect(await screen.findByRole('tab', { name: 'Imported' })).toBeTruthy()
+    expect(
+      await screen.findByRole('tab', { name: 'Conflicting (imported)' }),
+    ).toBeTruthy()
   })
 })

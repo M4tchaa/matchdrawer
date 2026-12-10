@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Excalidraw, restore } from '@excalidraw/excalidraw'
+import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { SceneSnapshot } from './scene'
 import type { Theme } from '../types'
 
@@ -7,6 +8,7 @@ type Props = {
   scene: string
   theme: Theme
   onSceneChange: (snapshot: SceneSnapshot) => void
+  onApiReady?: (api: ExcalidrawImperativeAPI) => void
 }
 
 /** Parse and restore a serialized scene. Returns null for an empty/invalid scene. */
@@ -20,7 +22,12 @@ function parseScene(scene: string) {
   }
 }
 
-export function ExcalidrawBoard({ scene, theme, onSceneChange }: Props) {
+export function ExcalidrawBoard({
+  scene,
+  theme,
+  onSceneChange,
+  onApiReady,
+}: Props) {
   // Capture the initial scene only on mount. The component is remounted per
   // tab (via key), so this is always the active tab's scene at open time.
   const [initialData] = useState(() => parseScene(scene))
@@ -36,6 +43,7 @@ export function ExcalidrawBoard({ scene, theme, onSceneChange }: Props) {
         initialData={initialData}
         theme={theme}
         aiEnabled={false}
+        excalidrawAPI={onApiReady}
         onChange={(elements, appState, files) => {
           onSceneChange({ elements, appState, files })
         }}

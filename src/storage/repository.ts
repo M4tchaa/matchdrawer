@@ -77,6 +77,21 @@ export async function deleteTab(
   })
 }
 
+/** Write imported boards and the merged workspace in one transaction. */
+export async function importTabs(
+  entries: Array<{ tab: Tab; scene: string }>,
+  workspace: Workspace,
+): Promise<void> {
+  if (entries.length === 0) return
+  await db.transaction('rw', db.tabs, db.scenes, db.kv, async () => {
+    for (const entry of entries) {
+      await db.tabs.put(entry.tab)
+      await db.scenes.put({ id: entry.tab.id, scene: entry.scene })
+    }
+    await db.kv.put({ key: WORKSPACE_KEY, value: workspace })
+  })
+}
+
 /**
  * First-run seed: two empty boards plus a workspace record. Idempotent, so a
  * double-run (e.g. React StrictMode) reuses what the first run wrote.

@@ -60,6 +60,29 @@ body {
   letter-spacing: 0.2px;
 }
 
+.app-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-button {
+  appearance: none;
+  height: 30px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.header-button:hover:not(:disabled) {
+  background: var(--border);
+}
+
 .icon-button {
   appearance: none;
   border: 1px solid var(--border);
@@ -408,4 +431,79 @@ button:disabled {
   padding: 0 2px;
   color: var(--text-muted);
   font-size: 11px;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.form-label {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.form-select {
+  appearance: none;
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.button--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.button--primary:hover {
+  filter: brightness(0.95);
+}
+
+.modal--wide {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.conflict-list {
+  max-height: 40vh;
+  margin: 0 0 18px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.conflict-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.conflict-row:last-child {
+  border-bottom: none;
+}
+
+.conflict-name {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

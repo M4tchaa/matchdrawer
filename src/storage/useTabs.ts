@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { serializeSnapshot, type SceneSnapshot } from '../editor/scene'
-import type { Tab, Theme, Workspace } from '../types'
+import type {
+  BackupFile,
+  ConflictChoice,
+  Tab,
+  Theme,
+  Workspace,
+} from '../types'
 import {
   createTab,
   deleteTab as deleteTabInDb,
+  importTabs,
   loadScene,
   loadTabMetas,
   loadWorkspace,
@@ -23,6 +30,14 @@ function nextUntitledNumber(tabs: Tab[]): number {
     if (match) max = Math.max(max, Number(match[1]))
   }
   return max + 1
+}
+
+function uniqueName(base: string, tabs: Tab[]): string {
+  const names = new Set(tabs.map((tab) => tab.name))
+  if (!names.has(base)) return base
+  let index = 2
+  while (names.has(`${base} (${index})`)) index += 1
+  return `${base} (${index})`
 }
 
 /** Reconcile stored tab order with the workspace, dropping missing ids. */
@@ -128,6 +143,12 @@ export function useTabs() {
       timerRef.current = null
       void flushTab(activeIdRef.current)
     }, SAVE_DEBOUNCE_MS)
+  }, [clearTimer, flushTab])
+
+  /** Flush the active board immediately (used before backup export). */
+  const flushActive = useCallback(async () => {
+    clearTimer()
+    await flushTab(activeIdRef.current)
   }, [clearTimer, flushTab])
 
   const persistWorkspace = useCallback(
@@ -452,6 +473,120 @@ export function useTabs() {
     [selectTab],
   )
 
+  const importScene = useCallback(
+    async (name: string, scene: string) => {
+      clearTimer()
+      await flushTab(activeIdRef.current)
+
+      const tab = newTabMeta(
+        uniqueName(name.trim() || 'Imported board', tabsRef.current),
+      )
+      const nextTabs = [...tabsRef.current, tab]
+      const workspace: Workspace = {
+        version: 1,
+        tabIds: nextTabs.map((item) => item.id),
+        activeTabId: tab.id,
+        theme: themeRef.current,
+      }
+
+      try {
+        await createTab(tab, scene, workspace)
+      } catch (error) {
+        reportError(error, saveErrorMessage(error))
+        return
+      }
+
+      applyTabs(nextTabs)
+      activeIdRef.current = tab.id
+      setActiveId(tab.id)
+      setActiveScene(scene)
+    },
+    [applyTabs, clearTimer, flushTab, reportError],
+  )
+
+  const importBackup = useCallback(
+    async (backup: BackupFile, choices: Record<string, ConflictChoice>) => {
+      clearTimer()
+      await flushTab(activeIdRef.current)
+
+      const current = tabsRef.current
+      const currentIds = new Set(current.map((tab) => tab.id))
+      const nextTabs = [...current]
+      const entries: Array<{ tab: Tab; scene: string }> = []
+      let replacedActive = false
+
+      for (const imported of backup.tabs) {
+        if (currentIds.has(imported.id)) {
+          const choice = choices[imported.id] ?? 'skip'
+          if (choice === 'skip') continue
+          if (choice === 'replace') {
+            const index = nextTabs.findIndex((tab) => tab.id === imported.id)
+            const tab: Tab = {
+              id: imported.id,
+              name: uniqueName(
+                imported.name,
+                index >= 0
+                  ? nextTabs.filter((item) => item.id !== imported.id)
+                  : nextTabs,
+              ),
+              createdAt: imported.createdAt,
+              updatedAt: Date.now(),
+            }
+            if (index >= 0) nextTabs[index] = tab
+            else nextTabs.push(tab)
+            entries.push({ tab, scene: imported.scene })
+            if (imported.id === activeIdRef.current) replacedActive = true
+            continue
+          }
+
+          const copy = newTabMeta(
+            uniqueName(`${imported.name} (imported)`, nextTabs),
+          )
+          nextTabs.push(copy)
+          entries.push({ tab: copy, scene: imported.scene })
+          continue
+        }
+
+        const tab: Tab = {
+          id: imported.id,
+          name: uniqueName(imported.name, nextTabs),
+          createdAt: imported.createdAt,
+          updatedAt: Date.now(),
+        }
+        nextTabs.push(tab)
+        entries.push({ tab, scene: imported.scene })
+      }
+
+      if (entries.length > 0) {
+        const workspace: Workspace = {
+          version: 1,
+          tabIds: nextTabs.map((tab) => tab.id),
+          activeTabId: activeIdRef.current,
+          theme: themeRef.current,
+        }
+        try {
+          await importTabs(entries, workspace)
+        } catch (error) {
+          reportError(error, saveErrorMessage(error))
+          return
+        }
+        applyTabs(nextTabs)
+      }
+
+      if (replacedActive) {
+        setActiveScene(null)
+        try {
+          const scene = await loadScene(activeIdRef.current)
+          setActiveScene(scene)
+        } catch (error) {
+          reportError(error, 'Could not open that board.')
+          setActiveScene('')
+        }
+      }
+    },
+    [applyTabs, clearTimer, flushTab, reportError],
+  )
+
   const toggleTheme = useCallback(() => {
     if (!activeIdRef.current) return
     const next: Theme = themeRef.current === 'light' ? 'dark' : 'light'
@@ -497,6 +632,9 @@ export function useTabs() {
     reorderTabs,
     moveTab,
     switchRelative,
+    flushActive,
+    importScene,
+    importBackup,
     toggleTheme,
     handleSceneChange,
   }
