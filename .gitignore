@@ -15,6 +15,12 @@ dist-ssr
 # Derived from node_modules by scripts/copy-fonts.mjs (postinstall)
 public/fonts
 
+# Playwright
+test-results
+playwright-report
+blob-report
+playwright/.cache
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

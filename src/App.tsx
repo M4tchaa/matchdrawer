@@ -13,6 +13,7 @@ import {
   type ExportOptions,
 } from './files/image'
 import { formatBytes } from './format'
+import { useInstallPrompt } from './pwa/useInstallPrompt'
 import { useShortcuts } from './shortcuts/useShortcuts'
 import { useStorageStatus } from './storage/useStorageStatus'
 import { useTabs } from './storage/useTabs'
@@ -63,6 +64,7 @@ export default function App() {
   const [zenMode, setZenMode] = useState(false)
   const [viewOnly, setViewOnly] = useState(false)
   const storage = useStorageStatus()
+  const { canInstall, promptInstall } = useInstallPrompt()
 
   useEffect(() => {
     localStorage.setItem('matchdrawer.grid', gridMode ? '1' : '0')
@@ -313,6 +315,13 @@ export default function App() {
       label: 'Import backup…',
       onSelect: () => backupInputRef.current?.click(),
     },
+    {
+      label: 'Third-party notices',
+      separatorBefore: true,
+      onSelect: () => {
+        window.open('/THIRD_PARTY_NOTICES.txt', '_blank', 'noopener,noreferrer')
+      },
+    },
   ]
 
   const viewItems: DropdownItem[] = [
@@ -349,6 +358,16 @@ export default function App() {
             >
               {formatBytes(storage.usage)}
             </span>
+          )}
+          {canInstall && (
+            <button
+              type="button"
+              className="header-button"
+              title="Install MatchDrawer"
+              onClick={() => void promptInstall()}
+            >
+              Install
+            </button>
           )}
           <DropdownMenu
             label="File"
