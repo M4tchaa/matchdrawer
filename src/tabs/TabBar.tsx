@@ -3,11 +3,12 @@ import type { Tab } from '../types'
 type Props = {
   tabs: Tab[]
   activeId: string
+  disabled?: boolean
   onSelect: (id: string) => void
   onNew: () => void
 }
 
-export function TabBar({ tabs, activeId, onSelect, onNew }: Props) {
+export function TabBar({ tabs, activeId, disabled, onSelect, onNew }: Props) {
   return (
     <div className="tabbar" role="tablist" aria-label="Boards">
       <div className="tabbar-scroll">
@@ -20,6 +21,7 @@ export function TabBar({ tabs, activeId, onSelect, onNew }: Props) {
               role="tab"
               aria-selected={selected}
               className={`tab${selected ? ' tab--active' : ''}`}
+              disabled={disabled}
               onClick={() => onSelect(tab.id)}
             >
               {tab.name}
@@ -32,6 +34,7 @@ export function TabBar({ tabs, activeId, onSelect, onNew }: Props) {
         className="tab tab--new"
         aria-label="New board"
         title="New board (Alt+N)"
+        disabled={disabled}
         onClick={onNew}
       >
         +

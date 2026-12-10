@@ -1,18 +1,20 @@
 export type Theme = 'light' | 'dark'
 
-/**
- * One tab = one independent board. `scene` is the Excalidraw-serialized JSON
- * string (output of `serializeAsJSON`), restored on load with `restore()`.
- */
+/** Tab metadata shown in the tab bar. The board scene lives in its own table. */
 export type Tab = {
   id: string
   name: string
   createdAt: number
   updatedAt: number
+}
+
+/** Serialized Excalidraw scene (output of `serializeAsJSON`). */
+export type SceneRow = {
+  id: string
   scene: string
 }
 
-/** Single source of truth for tab order and the active tab. */
+/** Single source of truth for tab order, the active tab and the theme. */
 export type Workspace = {
   version: number
   tabIds: string[]

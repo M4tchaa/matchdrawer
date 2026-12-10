@@ -10,11 +10,16 @@ export default defineConfig({
     // namespace identifier names" (e.g. `export { english as "en-us" }`),
     // which requires an ES2022 target.
     target: 'es2022',
+    // The editor chunks are intentionally large; the whole app is an offline
+    // bundle, so a 500 kB warning is not actionable here.
+    chunkSizeWarningLimit: 2000,
   },
   optimizeDeps: {
-    esbuildOptions: {
-      target: 'es2022',
-      treeShaking: true,
+    // Vite 8 pre-bundles with Rolldown (esbuildOptions is deprecated).
+    rolldownOptions: {
+      transform: {
+        target: 'es2022',
+      },
     },
   },
   plugins: [

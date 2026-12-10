@@ -1,13 +1,12 @@
 import { useState } from 'react'
-import { Excalidraw, restore, serializeAsJSON } from '@excalidraw/excalidraw'
-import type { AppState, BinaryFiles } from '@excalidraw/excalidraw/types'
-import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
+import { Excalidraw, restore } from '@excalidraw/excalidraw'
+import type { SceneSnapshot } from './scene'
 import type { Theme } from '../types'
 
 type Props = {
   scene: string
   theme: Theme
-  onSceneChange: (scene: string) => void
+  onSceneChange: (snapshot: SceneSnapshot) => void
 }
 
 /** Parse and restore a serialized scene. Returns null for an empty/invalid scene. */
@@ -32,12 +31,8 @@ export function ExcalidrawBoard({ scene, theme, onSceneChange }: Props) {
         initialData={initialData}
         theme={theme}
         aiEnabled={false}
-        onChange={(
-          elements: readonly OrderedExcalidrawElement[],
-          appState: AppState,
-          files: BinaryFiles,
-        ) => {
-          onSceneChange(serializeAsJSON(elements, appState, files, 'local'))
+        onChange={(elements, appState, files) => {
+          onSceneChange({ elements, appState, files })
         }}
       />
     </div>
