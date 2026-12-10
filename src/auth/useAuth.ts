@@ -72,11 +72,19 @@ export function useAuth() {
     setStatus('signed-out')
   }, [])
 
+  /** Clear a session the API rejected, without another network call. */
+  const expire = useCallback(() => {
+    clearSession()
+    setSession(null)
+    setStatus('signed-out')
+  }, [])
+
   return {
     status,
     user: session?.user ?? null,
     session,
     signIn,
     signOut,
+    expire,
   }
 }

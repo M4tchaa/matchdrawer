@@ -19,6 +19,8 @@ import { useInstallPrompt } from './pwa/useInstallPrompt'
 import { useShortcuts } from './shortcuts/useShortcuts'
 import { useStorageStatus } from './storage/useStorageStatus'
 import { useTabs } from './storage/useTabs'
+import { SyncMergeDialog } from './sync/SyncMergeDialog'
+import { useSync } from './sync/useSync'
 import { ConfirmDialog } from './tabs/ConfirmDialog'
 import { TabBar } from './tabs/TabBar'
 import { TabSwitcher } from './tabs/TabSwitcher'
@@ -46,6 +48,7 @@ export default function App() {
     moveTab,
     switchRelative,
     flushActive,
+    refreshFromStorage,
     importScene,
     importBackup,
     toggleTheme,
@@ -72,6 +75,12 @@ export default function App() {
   const { canInstall, promptInstall } = useInstallPrompt()
   const auth = useAuth()
   const [signInOpen, setSignInOpen] = useState(false)
+  const sync = useSync({
+    token: auth.session?.token ?? null,
+    flushActive,
+    refreshFromStorage,
+    onAuthExpired: auth.expire,
+  })
 
   useEffect(() => {
     localStorage.setItem('matchdrawer.grid', gridMode ? '1' : '0')
@@ -88,6 +97,19 @@ export default function App() {
 
   const activeTab = tabs.find((tab) => tab.id === activeId)
   const pendingDeleteTab = tabs.find((tab) => tab.id === pendingDeleteId)
+
+  const syncLabel =
+    sync.status === 'syncing'
+      ? 'Syncing…'
+      : sync.status === 'offline'
+        ? 'Sync: offline'
+        : sync.status === 'error'
+          ? 'Sync error'
+          : sync.paused
+            ? 'Sync paused'
+            : sync.lastSyncedAt
+              ? `Synced ${new Date(sync.lastSyncedAt).toLocaleTimeString()}`
+              : 'Sync ready'
 
   const requestDelete = useCallback((id: string) => setPendingDeleteId(id), [])
   const cancelDelete = useCallback(() => setPendingDeleteId(null), [])
@@ -399,6 +421,14 @@ export default function App() {
                   disabled: true,
                   onSelect: () => {},
                 },
+                { label: syncLabel, disabled: true, onSelect: () => {} },
+                {
+                  label: 'Sync now',
+                  disabled: sync.status === 'syncing',
+                  onSelect: () => {
+                    void sync.syncNow()
+                  },
+                },
                 {
                   label: 'Sign out',
                   separatorBefore: true,
@@ -498,6 +528,34 @@ export default function App() {
         </div>
       )}
 
+      {auth.status === 'signed-in' && sync.error && (
+        <div className="storage-error" role="alert">
+          <span>{sync.error}</span>
+          <button
+            type="button"
+            className="storage-error-dismiss"
+            onClick={sync.dismissError}
+            aria-label="Dismiss sync error"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {auth.status === 'signed-in' && sync.notice && (
+        <div className="sync-notice" role="status">
+          <span>{sync.notice}</span>
+          <button
+            type="button"
+            className="storage-error-dismiss"
+            onClick={sync.dismissNotice}
+            aria-label="Dismiss sync notice"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       {!ready || activeScene === null ? (
         <div className="board-loading">{ready ? 'Loading board…' : 'Loading…'}</div>
       ) : (
@@ -559,6 +617,21 @@ export default function App() {
             await auth.signIn(credential)
             setSignInOpen(false)
           }}
+        />
+      )}
+
+      {auth.status === 'signed-in' && sync.merge && (
+        <SyncMergeDialog
+          localCount={sync.merge.localCount}
+          cloudCount={sync.merge.cloudCount}
+          busy={sync.status === 'syncing'}
+          onUpload={() => {
+            void sync.resolveMerge('upload')
+          }}
+          onDownload={() => {
+            void sync.resolveMerge('download')
+          }}
+          onCancel={sync.cancelMerge}
         />
       )}
     </div>

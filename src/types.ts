@@ -32,3 +32,13 @@ export type BackupFile = {
 }
 
 export type ConflictChoice = 'replace' | 'copy' | 'skip'
+
+/** Local sync bookkeeping, persisted in Dexie. */
+export type SyncState = {
+  lastPulledAt: number
+  workspaceSyncedAt: number
+  dirtyTabIds: string[]
+  deletedTabIds: string[]
+  workspaceDirty: boolean
+  initialized: boolean
+}

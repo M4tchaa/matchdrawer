@@ -12,10 +12,11 @@ import {
 } from './repository'
 
 beforeEach(async () => {
-  await db.transaction('rw', db.tabs, db.scenes, db.kv, async () => {
+  await db.transaction('rw', db.tabs, db.scenes, db.kv, db.sync, async () => {
     await db.tabs.clear()
     await db.scenes.clear()
     await db.kv.clear()
+    await db.sync.clear()
   })
 })
 

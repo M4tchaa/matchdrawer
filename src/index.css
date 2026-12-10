@@ -266,6 +266,30 @@ button:disabled {
   padding: 0 4px;
 }
 
+.app[data-theme='dark'] .storage-error {
+  background: #450a0a;
+  color: #fecaca;
+  border-color: #7f1d1d;
+}
+
+.sync-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #eff6ff;
+  color: #1e40af;
+  border-bottom: 1px solid #bfdbfe;
+  font-size: 13px;
+}
+
+.app[data-theme='dark'] .sync-notice {
+  background: #172554;
+  color: #bfdbfe;
+  border-color: #1e3a8a;
+}
+
 .tab-menu {
   position: fixed;
   z-index: 1000;

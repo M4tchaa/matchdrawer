@@ -19,6 +19,7 @@ import {
   saveScene,
   saveWorkspace,
   seedWorkspace,
+  uniqueTabName as uniqueName,
 } from './repository'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -30,14 +31,6 @@ function nextUntitledNumber(tabs: Tab[]): number {
     if (match) max = Math.max(max, Number(match[1]))
   }
   return max + 1
-}
-
-function uniqueName(base: string, tabs: Tab[]): string {
-  const names = new Set(tabs.map((tab) => tab.name))
-  if (!names.has(base)) return base
-  let index = 2
-  while (names.has(`${base} (${index})`)) index += 1
-  return `${base} (${index})`
 }
 
 /** Reconcile stored tab order with the workspace, dropping missing ids. */
@@ -262,6 +255,38 @@ export function useTabs() {
       )
     },
     [clearTimer, flushTab, persistWorkspace, reportError],
+  )
+
+  const refreshFromStorage = useCallback(
+    async (reloadActive: boolean) => {
+      const workspace = await loadWorkspace()
+      if (!workspace) return
+
+      const metas = await loadTabMetas()
+      const ordered = orderTabs(metas, workspace)
+      applyTabs(ordered)
+      themeRef.current = workspace.theme
+      setTheme(workspace.theme)
+
+      let active = activeIdRef.current
+      if (!ordered.some((tab) => tab.id === active)) {
+        active = ordered.some((tab) => tab.id === workspace.activeTabId)
+          ? workspace.activeTabId
+          : (ordered[0]?.id ?? '')
+      }
+      const activeChanged = active !== activeIdRef.current
+      if (activeChanged) {
+        activeIdRef.current = active
+        setActiveId(active)
+      }
+
+      if ((reloadActive || activeChanged) && active) {
+        setActiveScene(null)
+        const scene = await loadScene(active)
+        if (activeIdRef.current === active) setActiveScene(scene)
+      }
+    },
+    [applyTabs],
   )
 
   const createNewTab = useCallback(async () => {
@@ -633,6 +658,7 @@ export function useTabs() {
     moveTab,
     switchRelative,
     flushActive,
+    refreshFromStorage,
     importScene,
     importBackup,
     toggleTheme,

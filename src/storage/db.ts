@@ -1,11 +1,16 @@
 import Dexie, { type Table } from 'dexie'
-import type { SceneRow, Tab, Workspace } from '../types'
+import type { SceneRow, SyncState, Tab, Workspace } from '../types'
 
 export const WORKSPACE_KEY = 'workspace'
 
 export type WorkspaceRow = {
   key: typeof WORKSPACE_KEY
   value: Workspace
+}
+
+export type SyncRow = {
+  key: 'state'
+  value: SyncState
 }
 
 /**
@@ -16,6 +21,7 @@ class DrawerDB extends Dexie {
   tabs!: Table<Tab, string>
   scenes!: Table<SceneRow, string>
   kv!: Table<WorkspaceRow, string>
+  sync!: Table<SyncRow, string>
 
   constructor() {
     super('matchdrawer')
@@ -23,6 +29,12 @@ class DrawerDB extends Dexie {
       tabs: 'id, name, updatedAt',
       scenes: 'id',
       kv: 'key',
+    })
+    this.version(2).stores({
+      tabs: 'id, name, updatedAt',
+      scenes: 'id',
+      kv: 'key',
+      sync: 'key',
     })
   }
 }

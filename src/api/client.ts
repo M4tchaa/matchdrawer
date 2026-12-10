@@ -1,4 +1,9 @@
 import type { AuthUser, SignInResponse } from '../auth/types'
+import type {
+  SyncPullResponse,
+  SyncPushBody,
+  SyncPushResponse,
+} from './types'
 
 const env = import.meta.env as Record<string, string | undefined>
 
@@ -66,4 +71,16 @@ export const api = {
     request<{ user: AuthUser }>('/auth/me', { token, signal }),
   logout: (token: string) =>
     request<{ ok: true }>('/auth/logout', { method: 'POST', token }),
+  pull: (token: string, since: number, signal?: AbortSignal) =>
+    request<SyncPullResponse>(
+      `/sync/pull?since=${Math.max(0, Math.floor(since))}`,
+      { token, signal },
+    ),
+  push: (token: string, body: SyncPushBody, signal?: AbortSignal) =>
+    request<SyncPushResponse>('/sync/push', {
+      method: 'POST',
+      body,
+      token,
+      signal,
+    }),
 }
