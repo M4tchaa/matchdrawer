@@ -26,7 +26,12 @@ export function ExcalidrawBoard({ scene, theme, onSceneChange }: Props) {
   const [initialData] = useState(() => parseScene(scene))
 
   return (
-    <div className="board">
+    <div
+      id="board-panel"
+      className="board"
+      role="tabpanel"
+      aria-label="Board"
+    >
       <Excalidraw
         initialData={initialData}
         theme={theme}

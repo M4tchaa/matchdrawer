@@ -53,6 +53,30 @@ export async function createTab(
   })
 }
 
+export async function renameTab(id: string, name: string): Promise<void> {
+  await db.tabs.update(id, { name, updatedAt: Date.now() })
+}
+
+/**
+ * Delete a board and update the workspace in one transaction. Pass a
+ * replacement when deleting the last board, so the app never ends up empty.
+ */
+export async function deleteTab(
+  id: string,
+  workspace: Workspace,
+  replacement?: { tab: Tab; scene: string },
+): Promise<void> {
+  await db.transaction('rw', db.tabs, db.scenes, db.kv, async () => {
+    await db.tabs.delete(id)
+    await db.scenes.delete(id)
+    if (replacement) {
+      await db.tabs.put(replacement.tab)
+      await db.scenes.put({ id: replacement.tab.id, scene: replacement.scene })
+    }
+    await db.kv.put({ key: WORKSPACE_KEY, value: workspace })
+  })
+}
+
 /**
  * First-run seed: two empty boards plus a workspace record. Idempotent, so a
  * double-run (e.g. React StrictMode) reuses what the first run wrote.

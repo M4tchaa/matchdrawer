@@ -3,10 +3,12 @@ import { serializeSnapshot, type SceneSnapshot } from '../editor/scene'
 import type { Tab, Theme, Workspace } from '../types'
 import {
   createTab,
+  deleteTab as deleteTabInDb,
   loadScene,
   loadTabMetas,
   loadWorkspace,
   newTabMeta,
+  renameTab as renameTabInDb,
   saveScene,
   saveWorkspace,
   seedWorkspace,
@@ -267,6 +269,189 @@ export function useTabs() {
     setActiveScene('')
   }, [applyTabs, clearTimer, flushTab, reportError])
 
+  const renameTab = useCallback(
+    async (id: string, name: string) => {
+      const trimmed = name.trim()
+      if (!trimmed) return
+      const current = tabsRef.current.find((tab) => tab.id === id)
+      if (!current || current.name === trimmed) return
+      try {
+        await renameTabInDb(id, trimmed)
+        applyTabs(
+          tabsRef.current.map((tab) =>
+            tab.id === id ? { ...tab, name: trimmed, updatedAt: Date.now() } : tab,
+          ),
+        )
+      } catch (error) {
+        reportError(error, saveErrorMessage(error))
+      }
+    },
+    [applyTabs, reportError],
+  )
+
+  const deleteTab = useCallback(
+    async (id: string) => {
+      if (!tabsRef.current.some((tab) => tab.id === id)) return
+
+      clearTimer()
+      if (id === activeIdRef.current) {
+        // The board is being deleted; discard its unsaved snapshot.
+        pendingRef.current.delete(id)
+      } else {
+        await flushTab(activeIdRef.current)
+      }
+
+      const currentTabs = tabsRef.current
+
+      // Deleting the last board replaces it with a fresh empty one.
+      if (currentTabs.length <= 1) {
+        const replacement = newTabMeta('Untitled 1')
+        const workspace: Workspace = {
+          version: 1,
+          tabIds: [replacement.id],
+          activeTabId: replacement.id,
+          theme: themeRef.current,
+        }
+        try {
+          await deleteTabInDb(id, workspace, { tab: replacement, scene: '' })
+        } catch (error) {
+          reportError(error, saveErrorMessage(error))
+          return
+        }
+        applyTabs([replacement])
+        activeIdRef.current = replacement.id
+        setActiveId(replacement.id)
+        setActiveScene('')
+        return
+      }
+
+      const index = currentTabs.findIndex((tab) => tab.id === id)
+      const nextTabs = currentTabs.filter((tab) => tab.id !== id)
+      const wasActive = id === activeIdRef.current
+      const nextActive = wasActive
+        ? nextTabs[Math.min(index, nextTabs.length - 1)].id
+        : activeIdRef.current
+      const workspace: Workspace = {
+        version: 1,
+        tabIds: nextTabs.map((tab) => tab.id),
+        activeTabId: nextActive,
+        theme: themeRef.current,
+      }
+
+      try {
+        await deleteTabInDb(id, workspace)
+      } catch (error) {
+        reportError(error, saveErrorMessage(error))
+        return
+      }
+
+      applyTabs(nextTabs)
+
+      if (wasActive) {
+        activeIdRef.current = nextActive
+        setActiveId(nextActive)
+        setActiveScene(null)
+        try {
+          const scene = await loadScene(nextActive)
+          if (activeIdRef.current === nextActive) setActiveScene(scene)
+        } catch (error) {
+          reportError(error, 'Could not open that board.')
+          if (activeIdRef.current === nextActive) setActiveScene('')
+        }
+      }
+    },
+    [applyTabs, clearTimer, flushTab, reportError],
+  )
+
+  const duplicateTab = useCallback(
+    async (id: string) => {
+      const source = tabsRef.current.find((tab) => tab.id === id)
+      if (!source) return
+
+      clearTimer()
+      await flushTab(activeIdRef.current)
+
+      let scene: string
+      try {
+        scene = await loadScene(id)
+      } catch (error) {
+        reportError(error, 'Could not copy that board.')
+        return
+      }
+
+      const copy = newTabMeta(`${source.name} copy`)
+      const sourceIndex = tabsRef.current.findIndex((tab) => tab.id === id)
+      const nextTabs = [...tabsRef.current]
+      nextTabs.splice(sourceIndex + 1, 0, copy)
+      const workspace: Workspace = {
+        version: 1,
+        tabIds: nextTabs.map((tab) => tab.id),
+        activeTabId: copy.id,
+        theme: themeRef.current,
+      }
+
+      try {
+        await createTab(copy, scene, workspace)
+      } catch (error) {
+        reportError(error, saveErrorMessage(error))
+        return
+      }
+
+      applyTabs(nextTabs)
+      activeIdRef.current = copy.id
+      setActiveId(copy.id)
+      setActiveScene(scene)
+    },
+    [applyTabs, clearTimer, flushTab, reportError],
+  )
+
+  const reorderTabs = useCallback(
+    (orderedIds: string[]) => {
+      const current = tabsRef.current
+      const byId = new Map(current.map((tab) => [tab.id, tab]))
+      const next = orderedIds
+        .map((id) => byId.get(id))
+        .filter((tab): tab is Tab => Boolean(tab))
+      if (next.length !== current.length) return
+      if (next.every((tab, index) => tab.id === current[index]?.id)) return
+
+      applyTabs(next)
+      void persistWorkspace(
+        next.map((tab) => tab.id),
+        activeIdRef.current,
+        themeRef.current,
+      )
+    },
+    [applyTabs, persistWorkspace],
+  )
+
+  const moveTab = useCallback(
+    (id: string, delta: -1 | 1) => {
+      const current = tabsRef.current
+      const index = current.findIndex((tab) => tab.id === id)
+      const target = index + delta
+      if (index < 0 || target < 0 || target >= current.length) return
+
+      const next = [...current]
+      const [moved] = next.splice(index, 1)
+      next.splice(target, 0, moved)
+      reorderTabs(next.map((tab) => tab.id))
+    },
+    [reorderTabs],
+  )
+
+  const switchRelative = useCallback(
+    (delta: -1 | 1) => {
+      const current = tabsRef.current
+      if (current.length < 2) return
+      const index = current.findIndex((tab) => tab.id === activeIdRef.current)
+      if (index < 0) return
+      const target = (index + delta + current.length) % current.length
+      void selectTab(current[target].id)
+    },
+    [selectTab],
+  )
+
   const toggleTheme = useCallback(() => {
     if (!activeIdRef.current) return
     const next: Theme = themeRef.current === 'light' ? 'dark' : 'light'
@@ -306,6 +491,12 @@ export function useTabs() {
     dismissStorageError,
     selectTab,
     createNewTab,
+    renameTab,
+    deleteTab,
+    duplicateTab,
+    reorderTabs,
+    moveTab,
+    switchRelative,
     toggleTheme,
     handleSceneChange,
   }
