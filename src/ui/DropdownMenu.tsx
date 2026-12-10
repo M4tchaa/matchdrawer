@@ -7,6 +7,8 @@ export type DropdownItem = {
   disabled?: boolean
   danger?: boolean
   separatorBefore?: boolean
+  /** Present for toggle items; renders a checkmark and a checkbox role. */
+  checked?: boolean
 }
 
 type Props = {
@@ -28,7 +30,7 @@ export function DropdownMenu({ label, title, items, disabled }: Props) {
     const button = buttonRef.current
 
     menu
-      ?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')
+      ?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')
       ?.focus()
 
     const onPointerDown = (event: PointerEvent) => {
@@ -46,7 +48,7 @@ export function DropdownMenu({ label, title, items, disabled }: Props) {
 
       const menuItems = Array.from(
         menu?.querySelectorAll<HTMLElement>(
-          '[role="menuitem"]:not(:disabled)',
+          '[role^="menuitem"]:not(:disabled)',
         ) ?? [],
       )
       if (menuItems.length === 0) return
@@ -117,7 +119,10 @@ export function DropdownMenu({ label, title, items, disabled }: Props) {
                 )}
                 <button
                   type="button"
-                  role="menuitem"
+                  role={
+                    item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'
+                  }
+                  aria-checked={item.checked}
                   disabled={item.disabled}
                   className={item.danger ? 'tab-menu-danger' : undefined}
                   onClick={() => {
@@ -125,6 +130,9 @@ export function DropdownMenu({ label, title, items, disabled }: Props) {
                     item.onSelect()
                   }}
                 >
+                  <span className="menu-check" aria-hidden="true">
+                    {item.checked ? '✓' : ''}
+                  </span>
                   {item.label}
                 </button>
               </Fragment>

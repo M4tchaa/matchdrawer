@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { ExcalidrawBoard } from './editor/ExcalidrawBoard'
 import { exportBackup, parseBackupFile } from './files/backup'
@@ -12,7 +12,9 @@ import {
   type ExportFormat,
   type ExportOptions,
 } from './files/image'
+import { formatBytes } from './format'
 import { useShortcuts } from './shortcuts/useShortcuts'
+import { useStorageStatus } from './storage/useStorageStatus'
 import { useTabs } from './storage/useTabs'
 import { ConfirmDialog } from './tabs/ConfirmDialog'
 import { TabBar } from './tabs/TabBar'
@@ -52,6 +54,22 @@ export default function App() {
     conflicts: Array<{ id: string; name: string }>
   } | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [gridMode, setGridMode] = useState(
+    () => localStorage.getItem('matchdrawer.grid') === '1',
+  )
+  const [snapMode, setSnapMode] = useState(
+    () => localStorage.getItem('matchdrawer.snap') === '1',
+  )
+  const [zenMode, setZenMode] = useState(false)
+  const [viewOnly, setViewOnly] = useState(false)
+  const storage = useStorageStatus()
+
+  useEffect(() => {
+    localStorage.setItem('matchdrawer.grid', gridMode ? '1' : '0')
+  }, [gridMode])
+  useEffect(() => {
+    localStorage.setItem('matchdrawer.snap', snapMode ? '1' : '0')
+  }, [snapMode])
 
   const apiRef = useRef<{ api: ExcalidrawImperativeAPI; tabId: string } | null>(
     null,
@@ -81,6 +99,42 @@ export default function App() {
     const current = apiRef.current
     return current && current.tabId === activeId ? current.api : null
   }, [activeId])
+
+  const toggleGrid = useCallback(() => {
+    const next = !gridMode
+    setGridMode(next)
+    if (next) setSnapMode(false)
+    getApi()?.updateScene?.({
+      appState: {
+        gridModeEnabled: next,
+        objectsSnapModeEnabled: next ? false : snapMode,
+      },
+      captureUpdate: 'NEVER',
+    })
+  }, [getApi, gridMode, snapMode])
+
+  const toggleSnap = useCallback(() => {
+    const next = !snapMode
+    setSnapMode(next)
+    if (next) setGridMode(false)
+    getApi()?.updateScene?.({
+      appState: {
+        objectsSnapModeEnabled: next,
+        gridModeEnabled: next ? false : gridMode,
+      },
+      captureUpdate: 'NEVER',
+    })
+  }, [getApi, gridMode, snapMode])
+
+  const toggleZen = useCallback(() => {
+    setZenMode((current) => !current)
+  }, [])
+  const toggleViewOnly = useCallback(() => {
+    setViewOnly((current) => !current)
+  }, [])
+  const activateLaser = useCallback(() => {
+    getApi()?.setActiveTool?.({ type: 'laser' })
+  }, [getApi])
 
   const handleConfirmDelete = useCallback(() => {
     const id = pendingDeleteId
@@ -261,15 +315,51 @@ export default function App() {
     },
   ]
 
+  const viewItems: DropdownItem[] = [
+    { label: 'Grid', checked: gridMode, onSelect: toggleGrid },
+    { label: 'Snap to objects', checked: snapMode, onSelect: toggleSnap },
+    {
+      label: 'Zen mode',
+      checked: zenMode,
+      separatorBefore: true,
+      onSelect: toggleZen,
+    },
+    { label: 'View-only', checked: viewOnly, onSelect: toggleViewOnly },
+    {
+      label: 'Laser pointer',
+      separatorBefore: true,
+      disabled: viewOnly,
+      onSelect: activateLaser,
+    },
+  ]
+
   return (
-    <div className="app" data-theme={theme}>
+    <div className={`app${zenMode ? ' app--zen' : ''}`} data-theme={theme}>
       <header className="app-header">
         <span className="app-title">MatchDrawer</span>
         <div className="app-actions">
+          {viewOnly && <span className="view-badge">View only</span>}
+          {storage && (
+            <span
+              className="storage-usage"
+              title={`${formatBytes(storage.usage)} used of ${formatBytes(
+                storage.quota,
+              )}${storage.persisted ? ' · persistent storage granted' : ''}`}
+              aria-label={`Storage used: ${formatBytes(storage.usage)}`}
+            >
+              {formatBytes(storage.usage)}
+            </span>
+          )}
           <DropdownMenu
             label="File"
             title="File and export actions"
             items={fileItems}
+            disabled={!ready}
+          />
+          <DropdownMenu
+            label="View"
+            title="View options"
+            items={viewItems}
             disabled={!ready}
           />
           <button
@@ -284,6 +374,12 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {zenMode && (
+        <button type="button" className="zen-exit" onClick={toggleZen}>
+          Exit zen
+        </button>
+      )}
 
       <input
         ref={openInputRef}
@@ -350,6 +446,10 @@ export default function App() {
           theme={theme}
           onSceneChange={handleSceneChange}
           onApiReady={handleApiReady}
+          gridModeEnabled={gridMode}
+          objectsSnapModeEnabled={snapMode}
+          zenModeEnabled={zenMode}
+          viewModeEnabled={viewOnly}
         />
       )}
 

@@ -43,6 +43,10 @@ vi.mock('./editor/ExcalidrawBoard', async () => {
       scene,
       onSceneChange,
       onApiReady,
+      gridModeEnabled,
+      objectsSnapModeEnabled,
+      zenModeEnabled,
+      viewModeEnabled,
     }: {
       scene: string
       onSceneChange: (snapshot: {
@@ -51,13 +55,23 @@ vi.mock('./editor/ExcalidrawBoard', async () => {
         files: object
       }) => void
       onApiReady?: (api: typeof fakeApi) => void
+      gridModeEnabled?: boolean
+      objectsSnapModeEnabled?: boolean
+      zenModeEnabled?: boolean
+      viewModeEnabled?: boolean
     }) => {
       useEffect(() => {
         onApiReady?.(fakeApi)
       }, [onApiReady])
 
       return (
-        <div>
+        <div
+          data-testid="board"
+          data-grid={gridModeEnabled}
+          data-snap={objectsSnapModeEnabled}
+          data-zen={zenModeEnabled}
+          data-view-only={viewModeEnabled}
+        >
           <span data-testid="scene">{scene}</span>
           <button
             type="button"
@@ -95,6 +109,7 @@ function waitForDebounce() {
 
 beforeEach(async () => {
   await resetDb()
+  localStorage.clear()
   vi.clearAllMocks()
 })
 
@@ -296,5 +311,28 @@ describe('files', () => {
     expect(
       await screen.findByRole('tab', { name: 'Conflicting (imported)' }),
     ).toBeTruthy()
+  })
+})
+
+describe('views', () => {
+  it('toggles grid and view-only from the View menu', async () => {
+    render(<App />)
+    await screen.findByRole('tab', { name: 'Untitled 1' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'View' }))
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Grid' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('board').getAttribute('data-grid')).toBe('true'),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'View' }))
+    fireEvent.click(
+      await screen.findByRole('menuitemcheckbox', { name: 'View-only' }),
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('board').getAttribute('data-view-only')).toBe(
+        'true',
+      ),
+    )
   })
 })

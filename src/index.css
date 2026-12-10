@@ -279,7 +279,9 @@ button:disabled {
 }
 
 .tab-menu button {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
   appearance: none;
   border: none;
@@ -291,6 +293,12 @@ button:disabled {
   padding: 7px 10px;
   border-radius: 5px;
   cursor: pointer;
+}
+
+.menu-check {
+  flex: 0 0 14px;
+  width: 14px;
+  text-align: center;
 }
 
 .tab-menu button:hover:not(:disabled),
@@ -506,4 +514,122 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.storage-usage {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.view-badge {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.app--zen .app-header,
+.app--zen .tabbar {
+  display: none;
+}
+
+.zen-exit {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 3000;
+  appearance: none;
+  padding: 7px 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+
+.zen-exit:hover {
+  background: var(--border);
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    height: 40px;
+    padding: 0 8px;
+  }
+
+  .app-title {
+    font-size: 13px;
+  }
+
+  .app-actions {
+    gap: 6px;
+  }
+
+  .header-button {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .icon-button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .storage-usage {
+    display: none;
+  }
+
+  .tabbar {
+    height: 36px;
+  }
+
+  .tab {
+    font-size: 12px;
+    padding: 0 3px 0 10px;
+  }
+
+  .tab-menu-button {
+    padding: 0 6px;
+  }
+
+  .tabbar-button {
+    padding: 0 9px;
+  }
+
+  .modal-overlay {
+    padding-top: 6vh;
+  }
+
+  .modal,
+  .switcher {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-title {
+    display: none;
+  }
+
+  .app-header {
+    justify-content: flex-end;
+  }
+}
+
+@media (pointer: coarse) {
+  .tab-menu-button {
+    padding: 0 10px;
+  }
+
+  .tabbar-button {
+    padding: 0 12px;
+  }
 }

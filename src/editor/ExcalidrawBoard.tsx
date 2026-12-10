@@ -9,6 +9,10 @@ type Props = {
   theme: Theme
   onSceneChange: (snapshot: SceneSnapshot) => void
   onApiReady?: (api: ExcalidrawImperativeAPI) => void
+  gridModeEnabled?: boolean
+  objectsSnapModeEnabled?: boolean
+  zenModeEnabled?: boolean
+  viewModeEnabled?: boolean
 }
 
 /** Parse and restore a serialized scene. Returns null for an empty/invalid scene. */
@@ -27,6 +31,10 @@ export function ExcalidrawBoard({
   theme,
   onSceneChange,
   onApiReady,
+  gridModeEnabled,
+  objectsSnapModeEnabled,
+  zenModeEnabled,
+  viewModeEnabled,
 }: Props) {
   // Capture the initial scene only on mount. The component is remounted per
   // tab (via key), so this is always the active tab's scene at open time.
@@ -43,6 +51,10 @@ export function ExcalidrawBoard({
         initialData={initialData}
         theme={theme}
         aiEnabled={false}
+        gridModeEnabled={gridModeEnabled}
+        objectsSnapModeEnabled={objectsSnapModeEnabled}
+        zenModeEnabled={zenModeEnabled}
+        viewModeEnabled={viewModeEnabled}
         excalidrawAPI={onApiReady}
         onChange={(elements, appState, files) => {
           onSceneChange({ elements, appState, files })
