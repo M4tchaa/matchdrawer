@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>MatchDrawer</title>
+    <script>
+      // Self-host Excalidraw assets (fonts) so the app works offline. Must be
+      // set before the module bundle loads. Fonts are copied to public/fonts
+      // by scripts/copy-fonts.mjs (see package.json postinstall).
+      window.EXCALIDRAW_ASSET_PATH = '/'
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
