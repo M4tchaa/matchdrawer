@@ -44,5 +44,10 @@
     "pino-pretty": "^13.0.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.0"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
   }
 }
