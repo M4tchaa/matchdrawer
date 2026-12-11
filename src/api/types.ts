@@ -44,3 +44,23 @@ export type SyncPullResponse = {
   workspace: (SyncWorkspacePayload & { updatedAt: number }) | null
   serverTime: number
 }
+
+export type CreateShareBody = {
+  ciphertext: string
+  mime?: string
+  expiresAt?: number
+}
+
+export type CreateShareResponse = {
+  id: string
+  createdAt: number
+  expiresAt: number | null
+}
+
+export type SharePayload = {
+  id: string
+  ciphertext: string
+  mime: string
+  createdAt: number
+  expiresAt: number | null
+}

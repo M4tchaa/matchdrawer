@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module'
 import { BearerAuthGuard } from './auth/bearer-auth.guard'
 import { DatabaseModule } from './database/database.module'
 import { HealthModule } from './health/health.module'
+import { SharesModule } from './shares/shares.module'
 import { SyncModule } from './sync/sync.module'
 
 const ENV = process.env.APP_ENV || 'development'
@@ -43,6 +44,7 @@ const ENV = process.env.APP_ENV || 'development'
     DatabaseModule,
     AuthModule,
     SyncModule,
+    SharesModule,
     HealthModule,
   ],
   providers: [

@@ -680,3 +680,68 @@ button:disabled {
   color: var(--text-muted);
   font-size: 12px;
 }
+
+.share-url {
+  width: 100%;
+  padding: 9px 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.share-viewer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.share-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--border);
+}
+
+.share-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.share-home {
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.share-home:hover {
+  text-decoration: underline;
+}
+
+.share-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.share-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.share-error {
+  color: #b91c1c;
+}

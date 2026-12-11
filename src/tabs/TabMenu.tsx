@@ -32,6 +32,9 @@ export function TabMenu({
 }: Props) {
   const menuRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
+  // Rename/Duplicate/Delete move focus to an input or a dialog; only restore
+  // focus to the kebab when the menu closes without selecting one of those.
+  const restoreFocusRef = useRef(true)
 
   useEffect(() => {
     onCloseRef.current = onClose
@@ -84,7 +87,7 @@ export function TabMenu({
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true)
       window.removeEventListener('keydown', onKeyDown)
-      trigger.focus()
+      if (restoreFocusRef.current) trigger.focus()
     }
   }, [menu.trigger])
 
@@ -96,10 +99,24 @@ export function TabMenu({
       aria-label={`Actions for ${menu.tab.name}`}
       style={{ left: menu.x, top: menu.y }}
     >
-      <button type="button" role="menuitem" onClick={onRename}>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          restoreFocusRef.current = false
+          onRename()
+        }}
+      >
         Rename
       </button>
-      <button type="button" role="menuitem" onClick={onDuplicate}>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          restoreFocusRef.current = false
+          onDuplicate()
+        }}
+      >
         Duplicate
       </button>
       <button
@@ -123,7 +140,10 @@ export function TabMenu({
         type="button"
         role="menuitem"
         className="tab-menu-danger"
-        onClick={onDelete}
+        onClick={() => {
+          restoreFocusRef.current = false
+          onDelete()
+        }}
       >
         Delete
       </button>

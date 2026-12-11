@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import { api as apiClient } from './api/client'
 import { SignInDialog } from './auth/SignInDialog'
 import { useAuth } from './auth/useAuth'
 import { ExcalidrawBoard } from './editor/ExcalidrawBoard'
 import { exportBackup, parseBackupFile } from './files/backup'
 import { BackupConflictDialog } from './files/BackupConflictDialog'
-import { readExcalidrawFile, saveExcalidrawFile } from './files/excalidraw'
+import {
+  readExcalidrawFile,
+  saveExcalidrawFile,
+  serializeScene,
+} from './files/excalidraw'
 import { ExportDialog } from './files/ExportDialog'
 import {
   copyImage,
@@ -19,6 +24,8 @@ import { useInstallPrompt } from './pwa/useInstallPrompt'
 import { useShortcuts } from './shortcuts/useShortcuts'
 import { useStorageStatus } from './storage/useStorageStatus'
 import { useTabs } from './storage/useTabs'
+import { ShareDialog } from './share/ShareDialog'
+import { encryptScene } from './share/crypto'
 import { SyncMergeDialog } from './sync/SyncMergeDialog'
 import { useSync } from './sync/useSync'
 import { ConfirmDialog } from './tabs/ConfirmDialog'
@@ -75,6 +82,7 @@ export default function App() {
   const { canInstall, promptInstall } = useInstallPrompt()
   const auth = useAuth()
   const [signInOpen, setSignInOpen] = useState(false)
+  const [shareUrl, setShareUrl] = useState<string | null>(null)
   const sync = useSync({
     token: auth.session?.token ?? null,
     flushActive,
@@ -119,6 +127,7 @@ export default function App() {
   const cancelImport = useCallback(() => setPendingImport(null), [])
   const dismissFileError = useCallback(() => setFileError(null), [])
   const closeSignIn = useCallback(() => setSignInOpen(false), [])
+  const closeShareDialog = useCallback(() => setShareUrl(null), [])
 
   const handleApiReady = useCallback(
     (api: ExcalidrawImperativeAPI) => {
@@ -248,6 +257,34 @@ export default function App() {
     }
   }, [getApi])
 
+  const handleShare = useCallback(async () => {
+    setFileError(null)
+    const excalidraw = getApi()
+    const session = auth.session
+
+    if (!excalidraw || !activeTab) {
+      setFileError('The board is still loading. Try again in a moment.')
+      return
+    }
+    if (!session) {
+      setFileError('Sign in to share a board.')
+      return
+    }
+
+    try {
+      const scene = serializeScene(excalidraw)
+      const { ciphertext, key } = await encryptScene(scene)
+      const share = await apiClient.createShare(session.token, {
+        ciphertext,
+        mime: 'application/vnd.excalidraw+json',
+      })
+      setShareUrl(`${window.location.origin}/share/${share.id}#${key}`)
+    } catch (error) {
+      console.error('[matchdrawer] share failed', error)
+      setFileError('Could not create the share link.')
+    }
+  }, [activeTab, auth.session, getApi])
+
   const handleBackupExport = useCallback(async () => {
     setFileError(null)
     try {
@@ -332,6 +369,13 @@ export default function App() {
       label: 'Copy as image',
       onSelect: () => {
         void handleCopy()
+      },
+    },
+    {
+      label: 'Share board…',
+      disabled: auth.status !== 'signed-in',
+      onSelect: () => {
+        void handleShare()
       },
     },
     {
@@ -618,6 +662,10 @@ export default function App() {
             setSignInOpen(false)
           }}
         />
+      )}
+
+      {shareUrl && (
+        <ShareDialog url={shareUrl} onClose={closeShareDialog} />
       )}
 
       {auth.status === 'signed-in' && sync.merge && (

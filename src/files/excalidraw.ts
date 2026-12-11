@@ -7,16 +7,20 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { downloadBlob } from './download'
 import { sanitizeFilename } from './filename'
 
-export function saveExcalidrawFile(
-  api: ExcalidrawImperativeAPI,
-  name: string,
-): void {
-  const json = serializeAsJSON(
+export function serializeScene(api: ExcalidrawImperativeAPI): string {
+  return serializeAsJSON(
     api.getSceneElements(),
     api.getAppState(),
     api.getFiles(),
     'local',
   )
+}
+
+export function saveExcalidrawFile(
+  api: ExcalidrawImperativeAPI,
+  name: string,
+): void {
+  const json = serializeScene(api)
   downloadBlob(
     new Blob([json], { type: MIME_TYPES.excalidraw }),
     `${sanitizeFilename(name)}.excalidraw`,

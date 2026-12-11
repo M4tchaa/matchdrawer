@@ -1,5 +1,8 @@
 import type { AuthUser, SignInResponse } from '../auth/types'
 import type {
+  CreateShareBody,
+  CreateShareResponse,
+  SharePayload,
   SyncPullResponse,
   SyncPushBody,
   SyncPushResponse,
@@ -83,4 +86,19 @@ export const api = {
       token,
       signal,
     }),
+  createShare: (
+    token: string,
+    body: CreateShareBody,
+    signal?: AbortSignal,
+  ) =>
+    request<CreateShareResponse>('/shares', {
+      method: 'POST',
+      body,
+      token,
+      signal,
+    }),
+  getShare: (id: string, signal?: AbortSignal) =>
+    request<SharePayload>(`/shares/${id}`, { signal }),
+  deleteShare: (token: string, id: string) =>
+    request<{ ok: true }>(`/shares/${id}`, { method: 'DELETE', token }),
 }

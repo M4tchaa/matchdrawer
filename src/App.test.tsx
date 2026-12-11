@@ -22,6 +22,7 @@ vi.mock('./files/excalidraw', () => ({
     scene: '',
   })),
   saveExcalidrawFile: vi.fn(),
+  serializeScene: vi.fn(() => '{"type":"excalidraw","elements":[]}'),
 }))
 
 vi.mock('./files/image', () => ({
@@ -170,6 +171,22 @@ describe('tab management', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
 
     expect(await screen.findByRole('tab', { name: 'Sketches' })).toBeTruthy()
+  })
+
+  it('renames a board from the tab menu', async () => {
+    render(<App />)
+    await screen.findByRole('tab', { name: 'Untitled 1' })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Board actions for Untitled 1' }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }))
+
+    const input = await screen.findByRole('textbox', { name: 'Board name' })
+    fireEvent.change(input, { target: { value: 'Menu rename' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(await screen.findByRole('tab', { name: 'Menu rename' })).toBeTruthy()
   })
 
   it('duplicates a board and switches to the copy', async () => {
