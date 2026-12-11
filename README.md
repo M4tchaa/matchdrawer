@@ -37,7 +37,10 @@ The API lives in `server/`; see [server/README.md](server/README.md).
 - API: `your-vps` (`api.example.com`), pm2 + nginx
 - Database: PostgreSQL on the VPS
 
-## Credits and licenses
+## License and credits
+
+MatchDrawer is released under the [MIT License](LICENSE). The app also serves
+the license at `/LICENSE.txt`.
 
 This project embeds the open-source **Excalidraw** editor, licensed under the
 **MIT License**.

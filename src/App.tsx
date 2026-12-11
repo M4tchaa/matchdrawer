@@ -4,6 +4,7 @@ import { api as apiClient } from './api/client'
 import { SignInDialog } from './auth/SignInDialog'
 import { useAuth } from './auth/useAuth'
 import { ExcalidrawBoard } from './editor/ExcalidrawBoard'
+import { HelpDialog } from './editor/HelpDialog'
 import { useSuppressEditorPromoShortcuts } from './editor/useSuppressEditorPromoShortcuts'
 import { exportBackup, parseBackupFile } from './files/backup'
 import { BackupConflictDialog } from './files/BackupConflictDialog'
@@ -84,6 +85,7 @@ export default function App() {
   const auth = useAuth()
   const [signInOpen, setSignInOpen] = useState(false)
   const [shareUrl, setShareUrl] = useState<string | null>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const sync = useSync({
     token: auth.session?.token ?? null,
     flushActive,
@@ -131,6 +133,7 @@ export default function App() {
   const dismissFileError = useCallback(() => setFileError(null), [])
   const closeSignIn = useCallback(() => setSignInOpen(false), [])
   const closeShareDialog = useCallback(() => setShareUrl(null), [])
+  const closeHelp = useCallback(() => setHelpOpen(false), [])
 
   const handleApiReady = useCallback(
     (api: ExcalidrawImperativeAPI) => {
@@ -614,6 +617,16 @@ export default function App() {
           theme={theme}
           onSceneChange={handleSceneChange}
           onApiReady={handleApiReady}
+          menuActions={{
+            openFile: () => openInputRef.current?.click(),
+            saveFile: handleSaveFile,
+            exportPng: () => setExportFormat('png'),
+            exportSvg: () => setExportFormat('svg'),
+            share: () => {
+              void handleShare()
+            },
+            help: () => setHelpOpen(true),
+          }}
           gridModeEnabled={gridMode}
           objectsSnapModeEnabled={snapMode}
           zenModeEnabled={zenMode}
@@ -672,6 +685,8 @@ export default function App() {
       {shareUrl && (
         <ShareDialog url={shareUrl} onClose={closeShareDialog} />
       )}
+
+      <HelpDialog open={helpOpen} onClose={closeHelp} />
 
       {auth.status === 'signed-in' && sync.merge && (
         <SyncMergeDialog

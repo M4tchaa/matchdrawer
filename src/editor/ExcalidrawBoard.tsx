@@ -1,13 +1,25 @@
 import { useState } from 'react'
-import { Excalidraw, restore } from '@excalidraw/excalidraw'
+import { Excalidraw, MainMenu, restore } from '@excalidraw/excalidraw'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { SceneSnapshot } from './scene'
 import type { Theme } from '../types'
+
+export type BoardMenuActions = {
+  openFile: () => void
+  saveFile: () => void
+  exportPng: () => void
+  exportSvg: () => void
+  share: () => void
+  help: () => void
+}
+
+const GITHUB_URL = 'https://github.com/M4tchaa/matchdrawer'
 
 type Props = {
   scene: string
   theme: Theme
   onSceneChange: (snapshot: SceneSnapshot) => void
+  menuActions: BoardMenuActions
   onApiReady?: (api: ExcalidrawImperativeAPI) => void
   gridModeEnabled?: boolean
   objectsSnapModeEnabled?: boolean
@@ -30,6 +42,7 @@ export function ExcalidrawBoard({
   scene,
   theme,
   onSceneChange,
+  menuActions,
   onApiReady,
   gridModeEnabled,
   objectsSnapModeEnabled,
@@ -59,7 +72,37 @@ export function ExcalidrawBoard({
         onChange={(elements, appState, files) => {
           onSceneChange({ elements, appState, files })
         }}
-      />
+      >
+        <MainMenu>
+          <MainMenu.Item onSelect={menuActions.openFile}>
+            Open board file…
+          </MainMenu.Item>
+          <MainMenu.Item onSelect={menuActions.saveFile}>
+            Save board file
+          </MainMenu.Item>
+          <MainMenu.Item onSelect={menuActions.exportPng}>
+            Export PNG…
+          </MainMenu.Item>
+          <MainMenu.Item onSelect={menuActions.exportSvg}>
+            Export SVG…
+          </MainMenu.Item>
+          <MainMenu.Item onSelect={menuActions.share}>
+            Share board…
+          </MainMenu.Item>
+          <MainMenu.Separator />
+          <MainMenu.DefaultItems.ClearCanvas />
+          <MainMenu.DefaultItems.ChangeCanvasBackground />
+          <MainMenu.Item onSelect={menuActions.help}>Help</MainMenu.Item>
+          <MainMenu.Separator />
+          <MainMenu.ItemLink
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </MainMenu.ItemLink>
+        </MainMenu>
+      </Excalidraw>
     </div>
   )
 }

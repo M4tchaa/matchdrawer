@@ -745,3 +745,82 @@ button:disabled {
 .share-error {
   color: #b91c1c;
 }
+
+.help-modal {
+  width: min(720px, calc(100vw - 32px));
+  max-height: 82vh;
+  overflow-y: auto;
+}
+
+.help-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+  margin-bottom: 16px;
+}
+
+.help-section h3 {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.help-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.help-keys {
+  display: flex;
+  gap: 4px;
+}
+
+.help-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.help-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-links a {
+  color: var(--accent);
+  font-size: 13px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 2px 5px;
+  background: var(--bg-header);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .help-columns {
+    grid-template-columns: 1fr;
+  }
+}
