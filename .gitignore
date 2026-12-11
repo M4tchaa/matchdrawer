@@ -31,6 +31,10 @@ server/.env.*
 .env.*
 !.env.example
 
+# Cloudflare Worker local config
+deploy/cloudflare/wrangler.toml
+deploy/cloudflare/.wrangler
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

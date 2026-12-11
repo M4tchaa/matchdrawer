@@ -54,7 +54,7 @@ Health check: `curl http://127.0.0.1:3002/api/v1/health`
 
 No client secret or redirect URI is needed for the GIS flow.
 
-## Deploy on your-vps
+## Deploy on your VPS
 
 Assumptions: Postgres, nginx and pm2 are already installed; Node 22 is
 available.
@@ -64,8 +64,8 @@ available.
 # Ports 80/443 open.
 
 cd /opt
-sudo git clone <repo> matchdrawer   # or pull an existing checkout
-cd matchdrawer/server
+sudo git clone <repo> your-app   # or pull an existing checkout
+cd your-app/server
 
 cp .env.example .env.production
 # edit .env.production:
@@ -121,9 +121,13 @@ pm2 reload matchdrawer-api
 
 - Keep the Vercel project rooted at the repo root and building the frontend only.
 - `.vercelignore` excludes `server/` and `e2e/`.
-- Set `VITE_API_BASE_URL=https://api.example.com` and
-  `VITE_GOOGLE_CLIENT_ID=...` in Vercel.
-- Add a rewrite for `/share/:path*` -> `/index.html` when the share viewer lands.
+- Set `VITE_GOOGLE_CLIENT_ID=...` in Vercel.
+- Leave `VITE_API_BASE_URL` unset (or set it to `/api/v1`) so the bundle stays
+  same-origin.
+- Route `/api/*` to the API with a reverse proxy such as
+  [deploy/cloudflare](../deploy/cloudflare/README.md). The upstream hostname
+  belongs in the proxy configuration, not in the frontend build.
+- The `/share/:path*` rewrite in `vercel.json` serves the share viewer.
 
 ## Notes
 

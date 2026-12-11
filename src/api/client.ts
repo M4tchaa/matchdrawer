@@ -10,8 +10,14 @@ import type {
 
 const env = import.meta.env as Record<string, string | undefined>
 
+// Same-origin by default so production never ships the API hostname. Only a
+// relative path is honored; an absolute URL in VITE_API_BASE_URL is ignored.
+// The dev server proxies /api to the local API (see vite.config.ts).
+const configuredBase = env.VITE_API_BASE_URL?.trim()
 export const API_BASE = (
-  env.VITE_API_BASE_URL ?? 'http://localhost:3002/api/v1'
+  configuredBase?.startsWith('/') && configuredBase !== '/'
+    ? configuredBase
+    : '/api/v1'
 ).replace(/\/+$/, '')
 
 export class ApiError extends Error {

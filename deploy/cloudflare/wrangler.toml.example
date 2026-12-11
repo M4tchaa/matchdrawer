@@ -1,0 +1,11 @@
+name = "matchdrawer-api-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Route only the API path on the app domain. Adjust to your own domain.
+routes = [
+  { pattern = "app.example.com/api/*", zone_name = "example.com" }
+]
+
+# API_UPSTREAM is a secret, not a plain-text variable. Set it with:
+#   npx wrangler secret put API_UPSTREAM

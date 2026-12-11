@@ -14,6 +14,14 @@ export default defineConfig({
     // bundle, so a 500 kB warning is not actionable here.
     chunkSizeWarningLimit: 2000,
   },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3002',
+        changeOrigin: false,
+      },
+    },
+  },
   optimizeDeps: {
     // Vite 8 pre-bundles with Rolldown (esbuildOptions is deprecated).
     rolldownOptions: {
