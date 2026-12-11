@@ -10,6 +10,7 @@ export type BoardMenuActions = {
   exportPng: () => void
   exportSvg: () => void
   share: () => void
+  canShare: boolean
   help: () => void
 }
 
@@ -86,7 +87,10 @@ export function ExcalidrawBoard({
           <MainMenu.Item onSelect={menuActions.exportSvg}>
             Export SVG…
           </MainMenu.Item>
-          <MainMenu.Item onSelect={menuActions.share}>
+          <MainMenu.Item
+            onSelect={menuActions.share}
+            disabled={!menuActions.canShare}
+          >
             Share board…
           </MainMenu.Item>
           <MainMenu.Separator />

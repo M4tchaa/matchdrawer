@@ -625,6 +625,7 @@ export default function App() {
             share: () => {
               void handleShare()
             },
+            canShare: auth.status === 'signed-in',
             help: () => setHelpOpen(true),
           }}
           gridModeEnabled={gridMode}
