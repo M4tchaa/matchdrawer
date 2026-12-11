@@ -122,8 +122,8 @@ pm2 reload matchdrawer-api
 - Keep the Vercel project rooted at the repo root and building the frontend only.
 - `.vercelignore` excludes `server/` and `e2e/`.
 - Set `VITE_GOOGLE_CLIENT_ID=...` in Vercel.
-- Leave `VITE_API_BASE_URL` unset (or set it to `/api/v1`) so the bundle stays
-  same-origin.
+- The client always calls the same-origin `/api/v1`; no API base URL is read
+  at build time.
 - Route `/api/*` to the API with a reverse proxy such as
   [deploy/cloudflare](../deploy/cloudflare/README.md). The upstream hostname
   belongs in the proxy configuration, not in the frontend build.

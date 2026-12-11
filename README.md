@@ -36,11 +36,11 @@ The API lives in `server/`; see [server/README.md](server/README.md).
 The frontend is a static Vite build and can be hosted anywhere. The API in
 `server/` runs on Node with PostgreSQL behind nginx.
 
-Production keeps the API hostname out of the browser bundle: the client calls
-the same-origin `/api/v1` path, and a reverse proxy forwards `/api/*` to the
-API server. See [deploy/cloudflare](deploy/cloudflare/README.md) for a
+Production keeps the API hostname out of the browser bundle: the client always
+calls the same-origin `/api/v1` path, and a reverse proxy forwards `/api/*` to
+the API server. See [deploy/cloudflare](deploy/cloudflare/README.md) for a
 Cloudflare Worker example. Configure the upstream host there (or in your own
-proxy) rather than in `VITE_API_BASE_URL`.
+proxy).
 
 ## License and credits
 

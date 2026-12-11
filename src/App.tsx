@@ -36,8 +36,7 @@ import { TabSwitcher } from './tabs/TabSwitcher'
 import type { BackupFile, ConflictChoice, Workspace } from './types'
 import { DropdownMenu, type DropdownItem } from './ui/DropdownMenu'
 
-const env = import.meta.env as Record<string, string | undefined>
-const GOOGLE_CLIENT_ID = env.VITE_GOOGLE_CLIENT_ID ?? ''
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
 
 export default function App() {
   const {
