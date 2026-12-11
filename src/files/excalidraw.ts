@@ -37,11 +37,11 @@ export async function readExcalidrawFile(file: File): Promise<OpenedScene> {
   try {
     result = await loadSceneOrLibraryFromBlob(file, null, null)
   } catch {
-    throw new Error('That file is not a valid Excalidraw scene.')
+    throw new Error('That file is not a valid MatchDrawer board.')
   }
 
   if (result.type !== MIME_TYPES.excalidraw) {
-    throw new Error('That file is not an Excalidraw scene.')
+    throw new Error('That file is not a MatchDrawer board.')
   }
 
   return {

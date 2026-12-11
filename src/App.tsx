@@ -4,6 +4,7 @@ import { api as apiClient } from './api/client'
 import { SignInDialog } from './auth/SignInDialog'
 import { useAuth } from './auth/useAuth'
 import { ExcalidrawBoard } from './editor/ExcalidrawBoard'
+import { useSuppressEditorPromoShortcuts } from './editor/useSuppressEditorPromoShortcuts'
 import { exportBackup, parseBackupFile } from './files/backup'
 import { BackupConflictDialog } from './files/BackupConflictDialog'
 import {
@@ -90,6 +91,8 @@ export default function App() {
     onAuthExpired: auth.expire,
   })
 
+  useSuppressEditorPromoShortcuts()
+
   useEffect(() => {
     localStorage.setItem('matchdrawer.grid', gridMode ? '1' : '0')
   }, [gridMode])
@@ -175,6 +178,10 @@ export default function App() {
   }, [])
   const activateLaser = useCallback(() => {
     getApi()?.setActiveTool?.({ type: 'laser' })
+  }, [getApi])
+
+  const activateFrame = useCallback(() => {
+    getApi()?.setActiveTool?.({ type: 'frame' })
   }, [getApi])
 
   const handleConfirmDelete = useCallback(() => {
@@ -355,10 +362,10 @@ export default function App() {
 
   const fileItems: DropdownItem[] = [
     {
-      label: 'Open .excalidraw…',
+      label: 'Open board file…',
       onSelect: () => openInputRef.current?.click(),
     },
-    { label: 'Save .excalidraw', onSelect: handleSaveFile },
+    { label: 'Save board file', onSelect: handleSaveFile },
     {
       label: 'Export PNG…',
       separatorBefore: true,
@@ -389,13 +396,6 @@ export default function App() {
       label: 'Import backup…',
       onSelect: () => backupInputRef.current?.click(),
     },
-    {
-      label: 'Third-party notices',
-      separatorBefore: true,
-      onSelect: () => {
-        window.open('/THIRD_PARTY_NOTICES.txt', '_blank', 'noopener,noreferrer')
-      },
-    },
   ]
 
   const viewItems: DropdownItem[] = [
@@ -409,8 +409,13 @@ export default function App() {
     },
     { label: 'View-only', checked: viewOnly, onSelect: toggleViewOnly },
     {
-      label: 'Laser pointer',
+      label: 'Frame tool',
       separatorBefore: true,
+      disabled: viewOnly,
+      onSelect: activateFrame,
+    },
+    {
+      label: 'Laser pointer',
       disabled: viewOnly,
       onSelect: activateLaser,
     },

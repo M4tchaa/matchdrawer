@@ -1,0 +1,20 @@
+/*
+ * Hide Excalidraw's branding, community links, library, help and AI/embed
+ * surfaces from the embedded editor. Pinned to @excalidraw/excalidraw 0.18.1;
+ * re-check these selectors whenever the package is upgraded.
+ */
+[data-testid='main-menu-trigger'],
+[data-testid='collab-button'],
+[data-testid='command-palette-button'],
+[data-testid='search-menu-button'],
+.help-icon,
+.sidebar-trigger,
+.default-sidebar,
+.App-toolbar__extra-tools-trigger,
+.App-toolbar__extra-tools-dropdown,
+.welcome-screen,
+.socials,
+.HelpDialog,
+.excalidraw-logo {
+  display: none !important;
+}

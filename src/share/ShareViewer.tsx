@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Excalidraw, restore } from '@excalidraw/excalidraw'
 import { ApiError, api } from '../api/client'
+import { useSuppressEditorPromoShortcuts } from '../editor/useSuppressEditorPromoShortcuts'
 import { decryptScene } from './crypto'
 
 type Props = {
@@ -13,6 +14,8 @@ type ViewerState =
   | { status: 'ready'; data: ReturnType<typeof restore> }
 
 export function ShareViewer({ shareId }: Props) {
+  useSuppressEditorPromoShortcuts()
+
   const [state, setState] = useState<ViewerState>(() =>
     typeof window !== 'undefined' && !window.location.hash.slice(1)
       ? {
